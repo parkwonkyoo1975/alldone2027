@@ -46,6 +46,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .bar>div{height:100%;background:var(--accent);width:0;transition:width .4s ease}
 .field label{display:block;font-size:.875rem;font-weight:600;color:var(--muted);margin-bottom:4px}
 .field input,.field select,.field textarea{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--border-strong);border-radius:8px;background:#fff;color:var(--text)}
+.field select{padding-right:28px}
 .field input.invalid{border-color:var(--danger);border-width:2px;background:var(--danger-tint)}
 .hint{font-size:.875rem;color:var(--muted);margin:4px 0 0}
 .hint.error{color:var(--danger-text);font-weight:700}
@@ -62,11 +63,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @media(min-width:1280px){.grid{grid-template-columns:repeat(6,1fr)}}
 @media(min-width:1600px){.grid{grid-template-columns:repeat(8,1fr)}}
 @media(min-width:1920px){.grid{grid-template-columns:repeat(10,1fr)}}
-.cell{position:relative;min-height:104px;padding:12px;border-radius:var(--radius);border:2px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;transition:background .25s ease,border-color .25s ease,transform .15s ease}
+.cell{position:relative;min-height:116px;padding:12px;border-radius:var(--radius);border:2px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;transition:background .25s ease,border-color .25s ease,transform .15s ease}
 .cell:hover{border-color:var(--accent);transform:translateY(-2px)}
 .cell .no{font-size:1.5rem;font-weight:800;color:var(--muted)}
 .cell .nm{font-size:1.5rem;font-weight:700;word-break:keep-all;text-align:center}
-.cell .rk{min-height:28px;padding:2px 12px;border-radius:999px;background:var(--dark);color:#fff;font-weight:700;font-size:1rem;opacity:0;transform:scale(.7);transition:opacity .25s ease,transform .25s ease}
+.cell .rk{display:inline-flex;align-items:center;justify-content:center;height:28px;padding:0 12px;border-radius:999px;background:var(--dark);color:#fff;font-weight:700;font-size:1rem;opacity:0;transform:scale(.7);transition:opacity .25s ease,transform .25s ease}
 .cell.done{background:var(--accent-tint);border-color:var(--accent)}
 .cell.done .no{color:var(--accent-text)}
 .cell.done .rk{opacity:1;transform:scale(1)}
@@ -79,7 +80,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .overlay{position:fixed;inset:0;background:rgba(17,24,39,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
 .modal{background:var(--surface);border-radius:var(--radius);width:100%;max-width:640px;max-height:92vh;display:flex;flex-direction:column}
 .modal.wide{max-width:960px}
-.modal h2{margin:0;padding:16px 24px;font-size:1.25rem;border-bottom:1px solid var(--border)}
+.modal>h2{margin:0;padding:16px 24px;font-size:1.25rem;border-bottom:1px solid var(--border)}
 .modal .body{padding:16px 24px;overflow:auto;display:flex;flex-direction:column;gap:12px}
 .modal .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:16px 24px;border-top:1px solid var(--border)}
 .trophy{text-align:center}
@@ -115,11 +116,13 @@ pre.code{background:#111827;color:#F9FAFB;padding:12px;border-radius:8px;overflo
 <script>
 'use strict';
 /* ====================== 설정 상수 ====================== */
-// [RESET_PASSWORD] 전체 초기화 비밀번호입니다. 아래 값을 원하는 비밀번호로 바꿔 사용하세요. (현재 값은 안내용 예시)
+/* [RESET_PASSWORD] 전체 초기화 비밀번호입니다. 아래 값을 원하는 비밀번호로 바꿔 사용하세요. (현재 값은 안내용 예시) */
 const RESET_PASSWORD = '0000';
-// [GAS_WEB_APP_URL] 구글 Apps Script 웹 앱 URL을 여기에 넣거나, 앱의 '시트 설정'에서 입력하세요. 비어 있으면 로컬 임시 저장 모드로 동작합니다.
+/* [GAS_WEB_APP_URL] GitHub Pages 등 외부에서 단독 실행할 때만 입력하세요. Apps Script 웹 앱으로 직접 열 때는 자동 연동됩니다. */
 const GAS_WEB_APP_URL = '';
 
+const GAS_PREFIX = 'https:/' + '/script.google.com/';
+const IS_GAS = typeof google !== 'undefined' && Boolean(google.script && google.script.run);
 const LIMITS = { maxStudents: 50, maxTitle: 40, maxName: 20, timeoutMs: 15000 };
 const KEYS = { state: 'dh_state_v1', records: 'dh_local_records_v1', gas: 'dh_gas_url_v1' };
 const MODES = {
@@ -135,6 +138,7 @@ function h(tag, attrs, ...kids) {
     if (v == null || v === false) continue;
     if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
     else if (k === 'class') el.className = v;
+    else if (k === 'style') el.style.cssText = v;
     else if (k in el && k !== 'list') el[k] = v;
     else el.setAttribute(k, v === true ? '' : v);
   }
@@ -146,13 +150,17 @@ const pad = n => String(n).padStart(2, '0');
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
 function validDate(s) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
-  const d = new Date(s + 'T00:00:00'); return !isNaN(d) && d.toISOString().slice(0, 10) === s;
+  const d = new Date(s + 'T00:00:00Z');
+  return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
 }
 const clip = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
-function loadJSON(key, fallback) { try { const v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v; } catch (e) { return fallback; } }
-function saveJSON(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); return true; } catch (e) { return false; } }
-function validGasUrl(u) { return typeof u === 'string' && u.startsWith('https://script.google.com/') && u.length < 500 && !/\s/.test(u); }
-function gasUrl() { const s = localStorage.getItem(KEYS.gas) || GAS_WEB_APP_URL; return validGasUrl(s) ? s : ''; }
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+function lsDel(k) { try { localStorage.removeItem(k); } catch (e) { /* 무시 */ } }
+function loadJSON(key, fallback) { try { const v = JSON.parse(lsGet(key)); return v == null ? fallback : v; } catch (e) { return fallback; } }
+function saveJSON(key, val) { try { return lsSet(key, JSON.stringify(val)); } catch (e) { return false; } }
+function validGasUrl(u) { return typeof u === 'string' && u.startsWith(GAS_PREFIX) && u.length < 500 && !/\s/.test(u); }
+function gasUrl() { const s = lsGet(KEYS.gas) || GAS_WEB_APP_URL; return validGasUrl(s) ? s : ''; }
 
 /* ====================== 상태 ====================== */
 const state = { students: [], mode: 'homework', title: '', date: today(), order: [], saved: true };
@@ -185,7 +193,8 @@ function openModal({ title, body, actions, wide, onClose }) {
     if (e.key === 'Escape') closeModal();
     if (e.key === 'Tab') {
       const f = box.querySelectorAll('button,input,select,textarea,[tabindex="0"]');
-      if (!f.length) return; const first = f[0], last = f[f.length - 1];
+      if (!f.length) return;
+      const first = f[0], last = f[f.length - 1];
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     }
@@ -237,8 +246,9 @@ function render() {
   const seg = document.getElementById('seg'); clear(seg);
   Object.keys(MODES).forEach(k => seg.append(h('button', { type: 'button', role: 'tab', 'aria-selected': String(k === state.mode), onclick: () => switchMode(k) }, MODES[k].label)));
 
-  const st = document.getElementById('status'); const url = gasUrl();
-  st.className = 'badge-status' + (url ? ' online' : ''); st.textContent = url ? '구글 시트 연동 중' : '로컬 임시 저장 모드';
+  const st = document.getElementById('status'); const linked = IS_GAS || Boolean(gasUrl());
+  st.className = 'badge-status' + (linked ? ' online' : '');
+  st.textContent = linked ? '구글 시트 연동 중' : '로컬 임시 저장 모드';
 
   const app = document.getElementById('app'); clear(app);
   if (ui.error) app.append(h('div', { class: 'banner error', role: 'alert' }, h('span', null, ui.error), h('button', { class: 'btn', type: 'button', onclick: () => { ui.error = ''; render(); } }, '닫기')));
@@ -284,7 +294,7 @@ function render() {
   state.students.forEach(s => {
     const r = rankOf(s.no);
     grid.append(h('button', { type: 'button', class: 'cell' + (r ? ' done' : '') + (state.mode === 'presentation' && r && r === done && done < total ? ' current' : ''), 'aria-pressed': String(!!r), onclick: () => clickStudent(s.no) },
-      h('span', { class: 'no' }, s.no + '번'), h('span', { class: 'nm' }, s.name), h('span', { class: 'rk' }, r ? M.badge(r) : '')));
+      h('span', { class: 'no' }, s.no + '번'), h('span', { class: 'nm' }, s.name), h('span', { class: 'rk' }, r ? M.badge(r) : '\u00A0')));
   });
   app.append(grid);
 }
@@ -292,7 +302,7 @@ function render() {
 /* ====================== 완료 모달 ====================== */
 function showComplete() {
   const M = MODES[state.mode];
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const svg = document.createElementNS('http:/' + '/www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 64 64'); svg.setAttribute('aria-hidden', 'true');
   const p = document.createElementNS(svg.namespaceURI, 'path');
   p.setAttribute('d', 'M18 6h28v4h10v8c0 7-5 12-12 13-2 4-6 7-10 8v8h8v6H22v-6h8v-8c-4-1-8-4-10-8-7-1-12-6-12-13v-8h10V6zm-6 8v4c0 3 2 6 6 7V14h-6zm34 0v11c4-1 6-4 6-7v-4h-6z');
@@ -313,7 +323,7 @@ function parseRoster(text) {
   if (m.every(Boolean)) {
     list = m.map(x => ({ no: Number(x[1]), name: clip(x[2], LIMITS.maxName) }));
     const nos = list.map(x => x.no);
-    if (new Set(nos).size !== nos.length || nos.some(n => n < 1)) list.forEach((x, i) => x.no = i + 1);
+    if (new Set(nos).size !== nos.length || nos.some(n => n < 1)) list.forEach((x, i) => { x.no = i + 1; });
   } else list = lines.map((l, i) => ({ no: i + 1, name: clip(l, LIMITS.maxName) }));
   return list;
 }
@@ -361,7 +371,7 @@ function openFullReset() {
   const run = () => {
     if (pw.value !== RESET_PASSWORD) { err.textContent = '비밀번호가 맞지 않습니다.'; pw.value = ''; pw.focus(); return; }
     state.students = []; state.order = []; state.title = ''; state.date = today(); state.saved = true;
-    try { localStorage.removeItem(KEYS.records); } catch (e) { /* 무시 */ }
+    lsDel(KEYS.records);
     closeModal(); afterChange();
   };
   pw.addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
@@ -372,6 +382,15 @@ function openFullReset() {
 }
 
 /* ====================== 구글 시트 통신 ====================== */
+function gasRun(fn, ...args) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const t = setTimeout(() => { if (!settled) { settled = true; reject(new Error('응답 시간이 초과되었습니다.')); } }, LIMITS.timeoutMs);
+    google.script.run
+      .withSuccessHandler(res => { if (!settled) { settled = true; clearTimeout(t); resolve(res); } })
+      .withFailureHandler(err => { if (!settled) { settled = true; clearTimeout(t); reject(new Error((err && err.message) || '구글 시트 통신 중 오류가 발생했습니다.')); } })[fn](...args);
+  });
+}
 async function gasFetch(url, opts) {
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), LIMITS.timeoutMs);
   try {
@@ -405,8 +424,15 @@ function sanitizeItem(x, i) {
 async function loadRecords() {
   const url = gasUrl();
   let raw;
-  if (url) { const data = await gasFetch(withParam(url, 'action=list')); raw = Array.isArray(data) ? data : (data && data.items); if (data && data.ok === false) throw new Error(clip(data.error, 100) || '시트에서 오류를 반환했습니다.'); }
-  else raw = loadJSON(KEYS.records, []);
+  if (IS_GAS) {
+    const data = await gasRun('getActivityRecords');
+    if (!data || data.ok === false) throw new Error(clip(data && data.error, 100) || '시트에서 오류를 반환했습니다.');
+    raw = data.items;
+  } else if (url) {
+    const data = await gasFetch(withParam(url, 'action=list'));
+    raw = Array.isArray(data) ? data : (data && data.items);
+    if (data && data.ok === false) throw new Error(clip(data.error, 100) || '시트에서 오류를 반환했습니다.');
+  } else raw = loadJSON(KEYS.records, []);
   if (!Array.isArray(raw)) raw = [];
   return raw.map(sanitizeItem).filter(Boolean).sort((a, b) => (b.date + b.id).localeCompare(a.date + a.id));
 }
@@ -417,14 +443,17 @@ async function saveRecord() {
     const t = document.getElementById('title'); if (t) t.focus(); return;
   }
   if (!validDate(state.date)) { ui.error = '날짜 형식이 올바르지 않습니다. (YYYY-MM-DD)'; render(); return; }
-  const payload = buildPayload(); const url = gasUrl();
+  const payload = buildPayload(); const url = gasUrl(); const linked = IS_GAS || Boolean(url);
   const box = openModal({ title: '기록 저장', body: [h('div', { class: 'loading', 'aria-live': 'polite' }, h('span', { class: 'spinner' }), h('span', null, '저장하는 중입니다.'))], actions: [] });
   const body = box.querySelector('.body');
   const fail = msg => { clear(body); body.append(h('div', { class: 'banner error', role: 'alert' }, msg));
     const acts = box.querySelector('.acts'); clear(acts);
     acts.append(h('button', { class: 'btn', type: 'button', onclick: closeModal }, '닫기'), h('button', { class: 'btn primary', type: 'button', onclick: () => { closeModal(); saveRecord(); } }, '다시 시도')); };
   try {
-    if (url) {
+    if (IS_GAS) {
+      const r = await gasRun('saveActivityRecord', payload);
+      if (!r || r.ok !== true) throw new Error(clip(r && r.error, 100) || '시트가 저장을 거부했습니다.');
+    } else if (url) {
       const r = await gasFetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
       if (!r || r.ok !== true) throw new Error(clip(r && r.error, 100) || '시트가 저장을 거부했습니다.');
     } else {
@@ -434,7 +463,7 @@ async function saveRecord() {
     }
   } catch (e) { fail(e.message || '저장하지 못했습니다.'); return; }
   state.saved = true; persist(); closeModal(); render();
-  openModal({ title: '저장 완료', body: [h('p', { style: 'margin:0' }, url ? '구글 시트에 저장했습니다.' : '이 브라우저에 임시 저장했습니다. 시트 설정에서 URL을 등록하면 구글 시트에 저장할 수 있습니다.')], actions: [{ label: '확인', cls: 'primary' }] });
+  openModal({ title: '저장 완료', body: [h('p', { style: 'margin:0' }, linked ? '구글 시트에 저장했습니다.' : '이 브라우저에 임시 저장했습니다. 시트 설정에서 URL을 등록하면 구글 시트에 저장할 수 있습니다.')], actions: [{ label: '확인', cls: 'primary' }] });
 }
 
 /* ====================== 기록 조회 ====================== */
@@ -467,50 +496,485 @@ function openRecords() {
     }
   };
   async function load() { loading = true; err = ''; draw(); try { items = await loadRecords(); selected = null; } catch (e) { err = e.message || '불러오지 못했습니다.'; } loading = false; draw(); }
-  openModal({ title: '기록 조회 · ' + (gasUrl() ? '구글 시트' : '로컬 임시 저장'), wide: true, body: [body], actions: [{ label: '닫기', cls: 'primary' }] });
+  openModal({ title: '기록 조회 · ' + ((IS_GAS || gasUrl()) ? '구글 시트' : '로컬 임시 저장'), wide: true, body: [body], actions: [{ label: '닫기', cls: 'primary' }] });
   load();
 }
 
 /* ====================== 시트 설정 ====================== */
-const GAS_SNIPPET = `// 구글 시트 > 확장 프로그램 > Apps Script 에 붙여넣고
-// 배포 > 새 배포 > 웹 앱 (실행: 나, 액세스: 모든 사용자) 로 배포하세요.
-const SHEET_NAME = '기록';
-function sheet_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let sh = ss.getSheetByName(SHEET_NAME);
-  if (!sh) { sh = ss.insertSheet(SHEET_NAME); sh.appendRow(['id','저장시각','날짜','모드','활동명','전체','완료','학생(JSON)']); }
-  return sh;
-}
-function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
-function doPost(e) {
-  try {
-    const d = JSON.parse(e.postData.contents);
-    sheet_().appendRow([String(Date.now()), new Date(), d.date, d.mode, d.title, d.total, d.done, JSON.stringify(d.students || [])]);
-    return out_({ ok: true });
-  } catch (err) { return out_({ ok: false, error: String(err) }); }
-}
-function doGet(e) {
-  const action = e && e.parameter && e.parameter.action;
-  if (action === 'ping') return out_({ ok: true });
-  const rows = sheet_().getDataRange().getValues().slice(1);
-  const items = rows.map(function (r) {
-    return { id: String(r[0]), date: r[2] instanceof Date ? Utilities.formatDate(r[2], 'Asia/Seoul', 'yyyy-MM-dd') : String(r[2]),
-      mode: r[3], title: r[4], total: r[5], done: r[6], students: r[7] };
-  });
-  return out_({ ok: true, items: items });
-}`;
+const GAS_SNIPPET = [
+  "const SHEET_NAME = '기록';",
+  "const DASHBOARD_NAME = '교사용 대시보드';",
+  "",
+  "function onOpen() {",
+  "  SpreadsheetApp.getUi()",
+  "    .createMenu('다 했어요')",
+  "    .addItem('교사용 대시보드 새로고침', 'refreshTeacherDashboard')",
+  "    .addToUi();",
+  "}",
+  "",
+  "function doGet(e) {",
+  "  const action = e && e.parameter && e.parameter.action;",
+  "  if (action === 'ping') {",
+  "    sheet_();",
+  "    safeRebuildDashboard_();",
+  "    return jsonOut_({ ok: true });",
+  "  }",
+  "  if (action === 'list') return jsonOut_(getActivityRecords());",
+  "",
+  "  return htmlOut_()",
+  "    .setTitle('다 했어요')",
+  "    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)",
+  "    .addMetaTag('viewport', 'width=device-width, initial-scale=1');",
+  "}",
+  "",
+  "function htmlOut_() {",
+  "  try {",
+  "    return HtmlService.createHtmlOutputFromFile('index');",
+  "  } catch (e) {",
+  "    return HtmlService.createHtmlOutputFromFile('Index');",
+  "  }",
+  "}",
+  "",
+  "function doPost(e) {",
+  "  try {",
+  "    const d = JSON.parse(e.postData.contents);",
+  "    return jsonOut_(saveActivityRecord(d));",
+  "  } catch (err) {",
+  "    return jsonOut_({ ok: false, error: String(err) });",
+  "  }",
+  "}",
+  "",
+  "function pingSheet() {",
+  "  sheet_();",
+  "  safeRebuildDashboard_();",
+  "  return { ok: true };",
+  "}",
+  "",
+  "function refreshTeacherDashboard() {",
+  "  const lock = LockService.getScriptLock();",
+  "  let locked = false;",
+  "  try {",
+  "    lock.waitLock(10000);",
+  "    locked = true;",
+  "    rebuildDashboard_();",
+  "    return { ok: true };",
+  "  } catch (err) {",
+  "    return { ok: false, error: String(err) };",
+  "  } finally {",
+  "    if (locked) lock.releaseLock();",
+  "  }",
+  "}",
+  "",
+  "function saveActivityRecord(d) {",
+  "  const lock = LockService.getScriptLock();",
+  "  let locked = false;",
+  "  try {",
+  "    if (!d || typeof d !== 'object') return { ok: false, error: '저장할 데이터가 올바르지 않습니다.' };",
+  "    lock.waitLock(10000);",
+  "    locked = true;",
+  "    sheet_().appendRow([",
+  "      String(Date.now()),",
+  "      Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm:ss'),",
+  "      safeCell_(String(d.date || '')),",
+  "      safeCell_(String(d.mode || '')),",
+  "      safeCell_(String(d.title || '')),",
+  "      Number(d.total) || 0,",
+  "      Number(d.done) || 0,",
+  "      JSON.stringify(Array.isArray(d.students) ? d.students : [])",
+  "    ]);",
+  "    safeRebuildDashboard_();",
+  "    return { ok: true };",
+  "  } catch (err) {",
+  "    return { ok: false, error: String(err) };",
+  "  } finally {",
+  "    if (locked) lock.releaseLock();",
+  "  }",
+  "}",
+  "",
+  "function getActivityRecords() {",
+  "  try {",
+  "    return { ok: true, items: readRecords_() };",
+  "  } catch (err) {",
+  "    return { ok: false, error: String(err) };",
+  "  }",
+  "}",
+  "",
+  "function readRecords_() {",
+  "  const sh = sheet_();",
+  "  const lastRow = sh.getLastRow();",
+  "  if (lastRow < 2) return [];",
+  "  const rows = sh.getRange(2, 1, lastRow - 1, 8).getValues();",
+  "  return rows.map(function (r) {",
+  "    return {",
+  "      id: String(r[0] || ''),",
+  "      savedAt: r[1] instanceof Date",
+  "        ? Utilities.formatDate(r[1], 'Asia/Seoul', 'yyyy-MM-dd HH:mm:ss')",
+  "        : String(r[1] || ''),",
+  "      date: r[2] instanceof Date",
+  "        ? Utilities.formatDate(r[2], 'Asia/Seoul', 'yyyy-MM-dd')",
+  "        : String(r[2] || '').slice(0, 10),",
+  "      mode: String(r[3] || ''),",
+  "      title: String(r[4] || ''),",
+  "      total: Number(r[5]) || 0,",
+  "      done: Number(r[6]) || 0,",
+  "      students: String(r[7] || '[]')",
+  "    };",
+  "  });",
+  "}",
+  "",
+  "function safeRebuildDashboard_() {",
+  "  try {",
+  "    rebuildDashboard_();",
+  "  } catch (err) {",
+  "    Logger.log('Dashboard rebuild failed: ' + err);",
+  "  }",
+  "}",
+  "",
+  "function rebuildDashboard_() {",
+  "  const ss = SpreadsheetApp.getActiveSpreadsheet();",
+  "  sheet_();",
+  "  let dash = ss.getSheetByName(DASHBOARD_NAME);",
+  "  if (!dash) {",
+  "    dash = ss.insertSheet(DASHBOARD_NAME, 0);",
+  "  }",
+  "  dash.clear();",
+  "  dash.clearConditionalFormatRules();",
+  "",
+  "  const records = readRecords_();",
+  "  let hwCount = 0;",
+  "  let prCount = 0;",
+  "  let hwRateSum = 0;",
+  "  let prRateSum = 0;",
+  "  let latestDate = '';",
+  "  const studentMap = {};",
+  "  const activityRows = [];",
+  "",
+  "  records.forEach(function (rec) {",
+  "    const isPr = rec.mode === 'presentation' || String(rec.mode).indexOf('발표') >= 0;",
+  "    let sts = [];",
+  "    try {",
+  "      const parsed = JSON.parse(rec.students || '[]');",
+  "      if (Array.isArray(parsed)) sts = parsed;",
+  "    } catch (e) {",
+  "      sts = [];",
+  "    }",
+  "",
+  "    const total = rec.total || sts.length;",
+  "    const done = rec.done || sts.filter(function (s) { return s && (s.done === true || s.done === 'true'); }).length;",
+  "    const rate = total > 0 ? done / total : 0;",
+  "",
+  "    if (isPr) {",
+  "      prCount += 1;",
+  "      prRateSum += rate;",
+  "    } else {",
+  "      hwCount += 1;",
+  "      hwRateSum += rate;",
+  "    }",
+  "    if (rec.date && rec.date > latestDate) latestDate = rec.date;",
+  "",
+  "    const missing = [];",
+  "    sts.forEach(function (s) {",
+  "      if (!s || typeof s !== 'object') return;",
+  "      const no = Number(s.no) || 0;",
+  "      const name = String(s.name || '').trim();",
+  "      const key = no > 0 ? 'no:' + no : 'nm:' + name;",
+  "      if (!studentMap[key]) {",
+  "        studentMap[key] = {",
+  "          no: no,",
+  "          name: name,",
+  "          hwDone: 0,",
+  "          hwTotal: 0,",
+  "          hwRankSum: 0,",
+  "          hwRankCount: 0,",
+  "          prDone: 0,",
+  "          prTotal: 0",
+  "        };",
+  "      }",
+  "      const entry = studentMap[key];",
+  "      if (name) entry.name = name;",
+  "",
+  "      const isDone = s.done === true || s.done === 'true';",
+  "      const rank = Number(s.rank) || 0;",
+  "      if (isPr) {",
+  "        entry.prTotal += 1;",
+  "        if (isDone) entry.prDone += 1;",
+  "      } else {",
+  "        entry.hwTotal += 1;",
+  "        if (isDone) {",
+  "          entry.hwDone += 1;",
+  "          if (rank > 0) {",
+  "            entry.hwRankSum += rank;",
+  "            entry.hwRankCount += 1;",
+  "          }",
+  "        }",
+  "      }",
+  "      if (!isDone) {",
+  "        missing.push((no > 0 ? no + '번' : '') + (name ? (no > 0 ? ' ' : '') + name : ''));",
+  "      }",
+  "    });",
+  "",
+  "    activityRows.push({",
+  "      sortKey: String(rec.date || '') + '|' + String(rec.savedAt || rec.id || ''),",
+  "      row: [",
+  "        rec.date ? safeCell_(rec.date) : '-',",
+  "        isPr ? '발표 순서 정하기' : '과제 제출 점검',",
+  "        safeCell_(rec.title || '(활동명 없음)'),",
+  "        done,",
+  "        total,",
+  "        rate,",
+  "        safeCell_(missing.length ? missing.join(', ') : '전원 완료')",
+  "      ]",
+  "    });",
+  "  });",
+  "",
+  "  const nowStr = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm:ss');",
+  "",
+  "  /* 제목 및 갱신 시각 */",
+  "  dash.getRange(1, 1, 1, 10).merge()",
+  "    .setValue('다 했어요 · 교사용 요약 대시보드')",
+  "    .setBackground('#1F2937')",
+  "    .setFontColor('#FFFFFF')",
+  "    .setFontSize(14)",
+  "    .setFontWeight('bold')",
+  "    .setVerticalAlignment('middle');",
+  "  dash.setRowHeight(1, 38);",
+  "",
+  "  dash.getRange(2, 1, 1, 10).merge()",
+  "    .setValue('마지막 갱신: ' + nowStr + '  |  데이터 원본: \"' + SHEET_NAME + '\" 시트 (메뉴: 다 했어요 > 교사용 대시보드 새로고침)')",
+  "    .setFontColor('#4B5563')",
+  "    .setFontSize(9);",
+  "",
+  "  /* 1. 전체 현황 요약 */",
+  "  dash.getRange(4, 1, 1, 6)",
+  "    .setValues([['총 활동 수', '과제 활동 수', '발표 활동 수', '평균 과제 제출률', '평균 발표 참여률', '최근 활동일']])",
+  "    .setBackground('#F3F4F6')",
+  "    .setFontColor('#374151')",
+  "    .setFontWeight('bold')",
+  "    .setHorizontalAlignment('center');",
+  "",
+  "  dash.getRange(5, 1, 1, 6)",
+  "    .setValues([[",
+  "      records.length,",
+  "      hwCount,",
+  "      prCount,",
+  "      hwCount > 0 ? hwRateSum / hwCount : 0,",
+  "      prCount > 0 ? prRateSum / prCount : 0,",
+  "      latestDate || '-'",
+  "    ]])",
+  "    .setBackground('#FFFFFF')",
+  "    .setFontSize(13)",
+  "    .setFontWeight('bold')",
+  "    .setHorizontalAlignment('center');",
+  "  dash.getRange(5, 4, 1, 2).setNumberFormat('0.0%');",
+  "  dash.getRange(4, 1, 2, 6).setBorder(true, true, true, true, true, true, '#D1D5DB', SpreadsheetApp.BorderStyle.SOLID);",
+  "  dash.setRowHeight(5, 32);",
+  "",
+  "  /* 2. 학생별 누적 통계 */",
+  "  dash.getRange(7, 1, 1, 10).merge()",
+  "    .setValue('학생별 누적 과제 제출률 및 발표 통계')",
+  "    .setBackground('#FFEDD5')",
+  "    .setFontColor('#7C2D12')",
+  "    .setFontWeight('bold')",
+  "    .setFontSize(11);",
+  "",
+  "  const stHeaders = ['번호', '이름', '과제 제출', '과제 대상', '과제 미제출', '누적 과제 제출률', '과제 평균 순위', '발표 완료', '발표 대상', '누적 발표 참여률'];",
+  "  dash.getRange(8, 1, 1, 10)",
+  "    .setValues([stHeaders])",
+  "    .setBackground('#1F2937')",
+  "    .setFontColor('#FFFFFF')",
+  "    .setFontWeight('bold')",
+  "    .setHorizontalAlignment('center');",
+  "",
+  "  const students = Object.keys(studentMap).map(function (k) { return studentMap[k]; }).sort(function (a, b) {",
+  "    if (a.no !== b.no) return a.no - b.no;",
+  "    return a.name.localeCompare(b.name);",
+  "  });",
+  "",
+  "  let nextRow = 9;",
+  "  const cfRules = [];",
+  "  if (!students.length) {",
+  "    dash.getRange(nextRow, 1, 1, 10).merge()",
+  "      .setValue('저장된 기록이 없습니다. 웹 앱에서 기록을 저장하면 학생별 누적 통계가 자동으로 집계됩니다.')",
+  "      .setFontColor('#6B7280')",
+  "      .setHorizontalAlignment('center');",
+  "    nextRow += 2;",
+  "  } else {",
+  "    let sumHwDone = 0;",
+  "    let sumHwTotal = 0;",
+  "    let sumPrDone = 0;",
+  "    let sumPrTotal = 0;",
+  "",
+  "    const stRows = students.map(function (s) {",
+  "      sumHwDone += s.hwDone;",
+  "      sumHwTotal += s.hwTotal;",
+  "      sumPrDone += s.prDone;",
+  "      sumPrTotal += s.prTotal;",
+  "      const hwMiss = Math.max(0, s.hwTotal - s.hwDone);",
+  "      const hwRate = s.hwTotal > 0 ? s.hwDone / s.hwTotal : '';",
+  "      const avgRank = s.hwRankCount > 0 ? Number((s.hwRankSum / s.hwRankCount).toFixed(1)) : '';",
+  "      const prRate = s.prTotal > 0 ? s.prDone / s.prTotal : '';",
+  "      return [",
+  "        s.no > 0 ? s.no : '',",
+  "        safeCell_(s.name),",
+  "        s.hwDone,",
+  "        s.hwTotal,",
+  "        hwMiss,",
+  "        hwRate,",
+  "        avgRank,",
+  "        s.prDone,",
+  "        s.prTotal,",
+  "        prRate",
+  "      ];",
+  "    });",
+  "",
+  "    dash.getRange(nextRow, 1, stRows.length, 10)",
+  "      .setValues(stRows)",
+  "      .setHorizontalAlignment('center');",
+  "    dash.getRange(nextRow, 2, stRows.length, 1).setHorizontalAlignment('left');",
+  "    dash.getRange(nextRow, 6, stRows.length, 1).setNumberFormat('0.0%');",
+  "    dash.getRange(nextRow, 7, stRows.length, 1).setNumberFormat('0.0\"등\"');",
+  "    dash.getRange(nextRow, 10, stRows.length, 1).setNumberFormat('0.0%');",
+  "",
+  "    const hwRateRange = dash.getRange(nextRow, 6, stRows.length, 1);",
+  "    cfRules.push(",
+  "      SpreadsheetApp.newConditionalFormatRule()",
+  "        .whenNumberGreaterThanOrEqualTo(0.8)",
+  "        .setBackground('#DCFCE7')",
+  "        .setFontColor('#14532D')",
+  "        .setRanges([hwRateRange])",
+  "        .build(),",
+  "      SpreadsheetApp.newConditionalFormatRule()",
+  "        .whenNumberLessThan(0.5)",
+  "        .setBackground('#FEE2E2')",
+  "        .setFontColor('#7F1D1D')",
+  "        .setRanges([hwRateRange])",
+  "        .build()",
+  "    );",
+  "",
+  "    const sumRow = nextRow + stRows.length;",
+  "    dash.getRange(sumRow, 1, 1, 10)",
+  "      .setValues([[",
+  "        '합계/전체',",
+  "        students.length + '명',",
+  "        sumHwDone,",
+  "        sumHwTotal,",
+  "        Math.max(0, sumHwTotal - sumHwDone),",
+  "        sumHwTotal > 0 ? sumHwDone / sumHwTotal : '',",
+  "        '',",
+  "        sumPrDone,",
+  "        sumPrTotal,",
+  "        sumPrTotal > 0 ? sumPrDone / sumPrTotal : ''",
+  "      ]])",
+  "      .setBackground('#F3F4F6')",
+  "      .setFontWeight('bold')",
+  "      .setHorizontalAlignment('center');",
+  "    dash.getRange(sumRow, 6, 1, 1).setNumberFormat('0.0%');",
+  "    dash.getRange(sumRow, 10, 1, 1).setNumberFormat('0.0%');",
+  "    dash.getRange(8, 1, stRows.length + 2, 10).setBorder(true, true, true, true, true, true, '#E5E7EB', SpreadsheetApp.BorderStyle.SOLID);",
+  "",
+  "    nextRow = sumRow + 2;",
+  "  }",
+  "",
+  "  /* 3. 활동별 기록 요약 */",
+  "  dash.getRange(nextRow, 1, 1, 7).merge()",
+  "    .setValue('최근 활동별 요약 및 미완료 학생 현황')",
+  "    .setBackground('#E0E7FF')",
+  "    .setFontColor('#312E81')",
+  "    .setFontWeight('bold')",
+  "    .setFontSize(11);",
+  "  nextRow += 1;",
+  "",
+  "  dash.getRange(nextRow, 1, 1, 7)",
+  "    .setValues([['날짜', '모드', '활동명', '완료 인원', '전체 인원', '완료율', '미완료 학생']])",
+  "    .setBackground('#1F2937')",
+  "    .setFontColor('#FFFFFF')",
+  "    .setFontWeight('bold')",
+  "    .setHorizontalAlignment('center');",
+  "  nextRow += 1;",
+  "",
+  "  activityRows.sort(function (a, b) {",
+  "    return b.sortKey.localeCompare(a.sortKey);",
+  "  });",
+  "",
+  "  if (!activityRows.length) {",
+  "    dash.getRange(nextRow, 1, 1, 7).merge()",
+  "      .setValue('표시할 활동 기록이 없습니다.')",
+  "      .setFontColor('#6B7280')",
+  "      .setHorizontalAlignment('center');",
+  "  } else {",
+  "    const actValues = activityRows.map(function (x) { return x.row; });",
+  "    dash.getRange(nextRow, 1, actValues.length, 7)",
+  "      .setValues(actValues)",
+  "      .setHorizontalAlignment('center');",
+  "    dash.getRange(nextRow, 3, actValues.length, 1).setHorizontalAlignment('left');",
+  "    dash.getRange(nextRow, 7, actValues.length, 1).setHorizontalAlignment('left').setWrap(true);",
+  "    dash.getRange(nextRow, 6, actValues.length, 1).setNumberFormat('0.0%');",
+  "    dash.getRange(nextRow - 1, 1, actValues.length + 1, 7).setBorder(true, true, true, true, true, true, '#E5E7EB', SpreadsheetApp.BorderStyle.SOLID);",
+  "",
+  "    const actRateRange = dash.getRange(nextRow, 6, actValues.length, 1);",
+  "    cfRules.push(",
+  "      SpreadsheetApp.newConditionalFormatRule()",
+  "        .whenNumberGreaterThanOrEqualTo(1)",
+  "        .setBackground('#DCFCE7')",
+  "        .setFontColor('#14532D')",
+  "        .setRanges([actRateRange])",
+  "        .build()",
+  "    );",
+  "  }",
+  "",
+  "  if (cfRules.length) dash.setConditionalFormatRules(cfRules);",
+  "",
+  "  const widths = [78, 120, 140, 96, 96, 120, 180, 96, 96, 120];",
+  "  widths.forEach(function (w, i) { dash.setColumnWidth(i + 1, w); });",
+  "}",
+  "",
+  "function safeCell_(v) {",
+  "  const s = String(v == null ? '' : v);",
+  "  return /^[=+\\-@\\t\\r]/.test(s) ? \"'\" + s : s;",
+  "}",
+  "",
+  "function sheet_() {",
+  "  const ss = SpreadsheetApp.getActiveSpreadsheet();",
+  "  let sh = ss.getSheetByName(SHEET_NAME);",
+  "  if (!sh) {",
+  "    sh = ss.insertSheet(SHEET_NAME);",
+  "    sh.appendRow(['id', '저장시각', '날짜', '모드', '활동명', '전체', '완료', '학생(JSON)']);",
+  "    sh.setFrozenRows(1);",
+  "  }",
+  "  return sh;",
+  "}",
+  "",
+  "function jsonOut_(o) {",
+  "  return ContentService",
+  "    .createTextOutput(JSON.stringify(o))",
+  "    .setMimeType(ContentService.MimeType.JSON);",
+  "}"
+].join('\n');
+
 function openSheetSettings() {
-  const inp = h('input', { type: 'url', id: 'gasurl', maxLength: 500, value: localStorage.getItem(KEYS.gas) || GAS_WEB_APP_URL, placeholder: 'https://script.google.com/macros/s/.../exec' });
   const msg = h('div', { 'aria-live': 'polite' });
   const show = (cls, text) => { clear(msg); if (text) msg.append(h('div', { class: 'banner ' + cls, role: cls === 'error' ? 'alert' : 'status', style: 'margin:0' }, text)); };
-  const check = () => { const v = inp.value.trim(); if (v && !validGasUrl(v)) { show('error', 'URL은 https://script.google.com/ 으로 시작해야 합니다.'); return null; } return v; };
+  if (IS_GAS) {
+    const testGas = async () => {
+      clear(msg); msg.append(h('div', { class: 'loading' }, h('span', { class: 'spinner' }), h('span', null, '연결을 확인하는 중입니다.')));
+      try { const r = await gasRun('pingSheet'); if (!r || r.ok !== true) throw new Error('시트 응답이 올바르지 않습니다.'); show('info', '연결된 구글 시트의 "기록" 및 "교사용 대시보드" 탭과 정상 연결되었습니다.'); }
+      catch (e) { clear(msg); msg.append(h('div', { class: 'banner error', role: 'alert', style: 'margin:0' }, h('span', null, e.message), h('button', { class: 'btn', type: 'button', onclick: testGas }, '다시 시도'))); }
+    };
+    openModal({ title: '시트 설정', body: [
+      h('p', { style: 'margin:0' }, '현재 구글 시트 Apps Script 웹 앱으로 직접 실행 중입니다. 별도 URL을 입력하지 않아도 연결된 구글 시트의 "기록" 탭에 저장되고 "교사용 대시보드" 탭이 자동 갱신됩니다.'),
+      h('div', null, h('button', { class: 'btn', type: 'button', onclick: testGas }, '연결 테스트')), msg],
+      actions: [{ label: '닫기', cls: 'primary' }] });
+    return;
+  }
+  const inp = h('input', { type: 'url', id: 'gasurl', maxLength: 500, value: lsGet(KEYS.gas) || GAS_WEB_APP_URL, placeholder: GAS_PREFIX + 'macros/s/.../exec' });
+  const check = () => { const v = inp.value.trim(); if (v && !validGasUrl(v)) { show('error', 'URL은 ' + GAS_PREFIX + ' 으로 시작해야 합니다.'); return null; } return v; };
   const test = async () => {
     const v = check(); if (v === null) return; if (!v) { show('error', 'URL을 입력해 주세요.'); return; }
     clear(msg); msg.append(h('div', { class: 'loading' }, h('span', { class: 'spinner' }), h('span', null, '연결을 확인하는 중입니다.')));
     try { const r = await gasFetch(withParam(v, 'action=ping')); if (!r || r.ok !== true) throw new Error('응답은 왔지만 예상한 형식이 아닙니다. 코드를 최신으로 다시 배포했는지 확인하세요.'); show('info', '연결에 성공했습니다.'); }
     catch (e) { clear(msg); msg.append(h('div', { class: 'banner error', role: 'alert', style: 'margin:0' }, h('span', null, e.message), h('button', { class: 'btn', type: 'button', onclick: test }, '다시 시도'))); }
   };
-  const save = () => { const v = check(); if (v === null) return; if (v) localStorage.setItem(KEYS.gas, v); else localStorage.removeItem(KEYS.gas); closeModal(); render(); };
+  const save = () => { const v = check(); if (v === null) return; if (v) lsSet(KEYS.gas, v); else lsDel(KEYS.gas); closeModal(); render(); };
   const copyBtn = h('button', { class: 'btn', type: 'button', onclick: async () => {
     try { await navigator.clipboard.writeText(GAS_SNIPPET); copyBtn.textContent = '복사했습니다'; }
     catch (e) { const r = document.createRange(); r.selectNodeContents(pre); const s = getSelection(); s.removeAllRanges(); s.addRange(r); copyBtn.textContent = '직접 복사(Ctrl+C)하세요'; } } }, 'GAS 코드 복사');
@@ -523,7 +987,15 @@ function openSheetSettings() {
     actions: [{ label: '닫기' }, { label: '저장', cls: 'primary', keep: true, onClick: save }] });
 }
 
-render();
+function boot() {
+  try { render(); }
+  catch (e) {
+    const app = document.getElementById('app');
+    if (app) { clear(app); app.append(h('div', { class: 'banner error', role: 'alert' }, '화면 초기화 오류: ' + String(e && e.message ? e.message : e))); }
+  }
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+else boot();
 </script>
 </body>
 </html>
