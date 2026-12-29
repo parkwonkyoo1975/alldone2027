@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>다 했어요</title>
+<style>
+:root{
+  --bg:#F8F9FA; --surface:#FFFFFF; --border:#E5E7EB; --border-strong:#9CA3AF;
+  --text:#111827; --muted:#4B5563;
+  --accent:#EA580C; --accent-tint:#FFEDD5; --accent-text:#7C2D12;
+  --dark:#1F2937; --danger:#DC2626; --danger-tint:#FEE2E2; --danger-text:#7F1D1D;
+  --ok-tint:#DCFCE7; --ok-text:#14532D;
+  --radius:12px;
+  --font:'Pretendard','Noto Sans KR',-apple-system,'Segoe UI',sans-serif;
+}
+body[data-mode="presentation"]{ --accent:#4F46E5; --accent-tint:#E0E7FF; --accent-text:#312E81; }
+*{box-sizing:border-box}
+html{font-size:16px}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.55}
+.wrap{max-width:1920px;margin:0 auto;padding:16px}
+header.top{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;margin-bottom:16px}
+h1{margin:0;font-size:1.75rem}
+.badge-status{display:inline-flex;align-items:center;min-height:32px;padding:4px 12px;border-radius:999px;font-size:.875rem;font-weight:700;background:var(--accent-tint);color:var(--accent-text);border:1px solid var(--border-strong)}
+.badge-status.online{background:var(--ok-tint);color:var(--ok-text)}
+.seg{display:flex;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:4px;gap:4px}
+.seg button{min-height:48px;padding:8px 24px;border:0;border-radius:8px;background:transparent;font:inherit;font-size:1.125rem;font-weight:700;color:var(--muted);cursor:pointer}
+.seg button[aria-selected="true"]{background:var(--dark);color:#fff}
+.seg button:hover:not([aria-selected="true"]){background:var(--bg);color:var(--text)}
+button,input,select,textarea{font:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.cell:focus-visible{outline:3px solid #1D4ED8;outline-offset:2px}
+.btn{min-height:44px;min-width:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text);font-weight:600;cursor:pointer}
+.btn:hover:not(:disabled){background:var(--bg);border-color:var(--dark)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.primary{background:var(--dark);color:#fff;border-color:var(--dark)}
+.btn.primary:hover:not(:disabled){background:#111827}
+.btn.danger{background:var(--danger);color:#fff;border-color:var(--danger)}
+.btn.danger:hover:not(:disabled){background:#B91C1C}
+.btn.outline-danger{color:var(--danger-text);border-color:var(--danger)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px}
+.dash{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-bottom:16px}
+.stat .label{font-size:.875rem;color:var(--muted);font-weight:600}
+.stat .big{font-size:2.5rem;font-weight:800;line-height:1.2}
+.stat .big small{font-size:1.25rem;color:var(--muted);font-weight:600}
+.bar{height:16px;background:var(--border);border-radius:999px;overflow:hidden;margin-top:8px}
+.bar>div{height:100%;background:var(--accent);width:0;transition:width .4s ease}
+.field label{display:block;font-size:.875rem;font-weight:600;color:var(--muted);margin-bottom:4px}
+.field input,.field select,.field textarea{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--border-strong);border-radius:8px;background:#fff;color:var(--text)}
+.field input.invalid{border-color:var(--danger);border-width:2px;background:var(--danger-tint)}
+.hint{font-size:.875rem;color:var(--muted);margin:4px 0 0}
+.hint.error{color:var(--danger-text);font-weight:700}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.toolbar .spacer{flex:1}
+.banner{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:12px 16px;border-radius:8px;margin-bottom:16px;border:1px solid}
+.banner.error{background:var(--danger-tint);color:var(--danger-text);border-color:var(--danger)}
+.banner.info{background:var(--accent-tint);color:var(--accent-text);border-color:var(--accent)}
+.guide{font-size:1.125rem;font-weight:700;margin-bottom:16px;padding:12px 16px;background:var(--surface);border:1px solid var(--border);border-left:8px solid var(--accent);border-radius:8px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(2,1fr)}
+@media(min-width:480px){.grid{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:768px){.grid{grid-template-columns:repeat(4,1fr)}}
+@media(min-width:900px){.grid{grid-template-columns:repeat(5,1fr)}}
+@media(min-width:1280px){.grid{grid-template-columns:repeat(6,1fr)}}
+@media(min-width:1600px){.grid{grid-template-columns:repeat(8,1fr)}}
+@media(min-width:1920px){.grid{grid-template-columns:repeat(10,1fr)}}
+.cell{position:relative;min-height:104px;padding:12px;border-radius:var(--radius);border:2px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;transition:background .25s ease,border-color .25s ease,transform .15s ease}
+.cell:hover{border-color:var(--accent);transform:translateY(-2px)}
+.cell .no{font-size:1.5rem;font-weight:800;color:var(--muted)}
+.cell .nm{font-size:1.5rem;font-weight:700;word-break:keep-all;text-align:center}
+.cell .rk{min-height:28px;padding:2px 12px;border-radius:999px;background:var(--dark);color:#fff;font-weight:700;font-size:1rem;opacity:0;transform:scale(.7);transition:opacity .25s ease,transform .25s ease}
+.cell.done{background:var(--accent-tint);border-color:var(--accent)}
+.cell.done .no{color:var(--accent-text)}
+.cell.done .rk{opacity:1;transform:scale(1)}
+.cell.current{box-shadow:0 0 0 4px var(--accent)}
+.empty{text-align:center;padding:64px 16px;color:var(--muted)}
+.empty h2{color:var(--text);margin:0 0 8px}
+.spinner{width:24px;height:24px;border:3px solid var(--border);border-top-color:var(--dark);border-radius:50%;animation:spin .8s linear infinite;display:inline-block;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading{display:flex;gap:12px;align-items:center;justify-content:center;padding:32px}
+.overlay{position:fixed;inset:0;background:rgba(17,24,39,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.modal{background:var(--surface);border-radius:var(--radius);width:100%;max-width:640px;max-height:92vh;display:flex;flex-direction:column}
+.modal.wide{max-width:960px}
+.modal h2{margin:0;padding:16px 24px;font-size:1.25rem;border-bottom:1px solid var(--border)}
+.modal .body{padding:16px 24px;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.modal .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:16px 24px;border-top:1px solid var(--border)}
+.trophy{text-align:center}
+.trophy svg{width:96px;height:96px}
+.trophy p{font-size:1.5rem;font-weight:800;margin:8px 0 0}
+table{width:100%;border-collapse:collapse}
+th,td{padding:8px 12px;border-bottom:1px solid var(--border);text-align:left}
+th{background:var(--bg);font-size:.875rem;color:var(--muted)}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.875rem;font-weight:700}
+.tag.yes{background:var(--ok-tint);color:var(--ok-text)}
+.tag.no{background:var(--danger-tint);color:var(--danger-text)}
+.list{display:flex;flex-direction:column;gap:8px}
+.list button{text-align:left;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;min-height:48px;padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:#fff;cursor:pointer;font:inherit}
+.list button:hover{border-color:var(--dark);background:var(--bg)}
+.list button[aria-current="true"]{border:2px solid var(--dark)}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}
+pre.code{background:#111827;color:#F9FAFB;padding:12px;border-radius:8px;overflow:auto;max-height:260px;font-size:.8125rem;line-height:1.5;margin:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation-duration:.01s!important}}
+</style>
+</head>
+<body data-mode="homework">
+<div class="wrap">
+  <header class="top">
+    <h1>다 했어요</h1>
+    <div class="seg" role="tablist" aria-label="모드 선택" id="seg"></div>
+    <span id="status" class="badge-status"></span>
+  </header>
+  <main id="app"></main>
+</div>
+<div id="modalRoot"></div>
+
+<script>
+'use strict';
+/* ====================== 설정 상수 ====================== */
+// [RESET_PASSWORD] 전체 초기화 비밀번호입니다. 아래 값을 원하는 비밀번호로 바꿔 사용하세요. (현재 값은 안내용 예시)
+const RESET_PASSWORD = '0000';
+// [GAS_WEB_APP_URL] 구글 Apps Script 웹 앱 URL을 여기에 넣거나, 앱의 '시트 설정'에서 입력하세요. 비어 있으면 로컬 임시 저장 모드로 동작합니다.
+const GAS_WEB_APP_URL = '';
+
+const LIMITS = { maxStudents: 50, maxTitle: 40, maxName: 20, timeoutMs: 15000 };
+const KEYS = { state: 'dh_state_v1', records: 'dh_local_records_v1', gas: 'dh_gas_url_v1' };
+const MODES = {
+  homework: { label: '과제 제출 점검', badge: n => n + '등 완료', done: '모두 제출을 마쳤습니다.', yes: '제출', no: '미제출', placeholder: '예: 수학 익힘책 12쪽' },
+  presentation: { label: '발표 순서 정하기', badge: n => n + '번 발표', done: '모두 발표를 마쳤습니다.', yes: '발표', no: '미발표', placeholder: '예: 모둠 발표' }
+};
+
+/* ====================== 유틸 ====================== */
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const k in (attrs || {})) {
+    const v = attrs[k];
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'class') el.className = v;
+    else if (k in el && k !== 'list') el[k] = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  return el;
+}
+const clear = el => { while (el.firstChild) el.removeChild(el.firstChild); };
+const pad = n => String(n).padStart(2, '0');
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+function validDate(s) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(s + 'T00:00:00'); return !isNaN(d) && d.toISOString().slice(0, 10) === s;
+}
+const clip = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
+function loadJSON(key, fallback) { try { const v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v; } catch (e) { return fallback; } }
+function saveJSON(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); return true; } catch (e) { return false; } }
+function validGasUrl(u) { return typeof u === 'string' && u.startsWith('https://script.google.com/') && u.length < 500 && !/\s/.test(u); }
+function gasUrl() { const s = localStorage.getItem(KEYS.gas) || GAS_WEB_APP_URL; return validGasUrl(s) ? s : ''; }
+
+/* ====================== 상태 ====================== */
+const state = { students: [], mode: 'homework', title: '', date: today(), order: [], saved: true };
+(function restore() {
+  const s = loadJSON(KEYS.state, null);
+  if (!s || typeof s !== 'object') return;
+  if (Array.isArray(s.students)) state.students = s.students.slice(0, LIMITS.maxStudents).map((x, i) => ({ no: Number(x && x.no) || i + 1, name: clip(x && x.name, LIMITS.maxName) }));
+  if (MODES[s.mode]) state.mode = s.mode;
+  state.title = clip(s.title, LIMITS.maxTitle);
+  if (validDate(s.date)) state.date = s.date;
+  const nos = new Set(state.students.map(x => x.no));
+  if (Array.isArray(s.order)) state.order = [...new Set(s.order)].filter(n => nos.has(n));
+  state.saved = state.order.length === 0 ? true : s.saved === true;
+})();
+function persist() { saveJSON(KEYS.state, state); }
+const ui = { error: '', titleInvalid: false, titleHint: '', lastClicked: null };
+
+/* ====================== 모달 ====================== */
+let modalCleanup = null;
+function closeModal() { clear(document.getElementById('modalRoot')); if (modalCleanup) { modalCleanup(); modalCleanup = null; } }
+function openModal({ title, body, actions, wide, onClose }) {
+  closeModal();
+  const prev = document.activeElement;
+  const box = h('div', { class: 'modal' + (wide ? ' wide' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
+    h('h2', null, title), h('div', { class: 'body' }, body), h('div', { class: 'acts' }, (actions || []).map(a =>
+      h('button', { class: 'btn ' + (a.cls || ''), type: 'button', onclick: () => { if (a.keep) a.onClick(); else { closeModal(); if (a.onClick) a.onClick(); } } }, a.label))));
+  const ov = h('div', { class: 'overlay' }, box);
+  ov.addEventListener('mousedown', e => { if (e.target === ov) closeModal(); });
+  const key = e => {
+    if (e.key === 'Escape') closeModal();
+    if (e.key === 'Tab') {
+      const f = box.querySelectorAll('button,input,select,textarea,[tabindex="0"]');
+      if (!f.length) return; const first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  };
+  document.addEventListener('keydown', key);
+  modalCleanup = () => { document.removeEventListener('keydown', key); if (onClose) onClose(); if (prev && prev.focus && document.contains(prev)) prev.focus(); };
+  document.getElementById('modalRoot').append(ov);
+  const f = box.querySelector('input,textarea,select') || box.querySelector('.acts .btn');
+  if (f) f.focus();
+  return box;
+}
+function confirmModal(title, msg, okLabel, onOk, danger) {
+  openModal({ title, body: [h('p', { style: 'margin:0' }, msg)], actions: [
+    { label: '취소' }, { label: okLabel, cls: danger ? 'danger' : 'primary', onClick: onOk }] });
+}
+
+/* ====================== 핵심 동작 ====================== */
+const rankOf = no => { const i = state.order.indexOf(no); return i < 0 ? 0 : i + 1; };
+const dirty = () => state.order.length > 0 && !state.saved;
+function afterChange() { persist(); render(); }
+
+function clickStudent(no) {
+  if (rankOf(no)) {
+    const st = state.students.find(s => s.no === no);
+    confirmModal('완료 취소', no + '번 ' + (st && st.name ? st.name + ' ' : '') + '학생의 기록을 취소할까요? 뒤 순서는 자동으로 앞당겨집니다.', '취소하기', () => {
+      state.order = state.order.filter(n => n !== no); state.saved = false; afterChange();
+    });
+    return;
+  }
+  state.order.push(no); state.saved = false; ui.lastClicked = no; afterChange();
+  if (state.order.length === state.students.length) showComplete();
+}
+function undoLast() { if (!state.order.length) return; state.order.pop(); state.saved = false; afterChange(); }
+function resetActivity() { state.order = []; state.saved = true; ui.lastClicked = null; afterChange(); }
+
+function switchMode(m) {
+  if (m === state.mode) return;
+  const go = () => { state.mode = m; state.order = []; state.saved = true; afterChange(); };
+  if (dirty()) confirmModal('모드 전환', '저장하지 않은 기록이 있습니다. 모드를 바꾸면 현재 기록이 초기화됩니다. 계속할까요?', '초기화하고 전환', go, true);
+  else go();
+}
+
+/* ====================== 화면 렌더 ====================== */
+function render() {
+  document.body.dataset.mode = state.mode;
+  const M = MODES[state.mode], total = state.students.length, done = state.order.length;
+  const pct = total ? Math.round(done / total * 100) : 0;
+
+  const seg = document.getElementById('seg'); clear(seg);
+  Object.keys(MODES).forEach(k => seg.append(h('button', { type: 'button', role: 'tab', 'aria-selected': String(k === state.mode), onclick: () => switchMode(k) }, MODES[k].label)));
+
+  const st = document.getElementById('status'); const url = gasUrl();
+  st.className = 'badge-status' + (url ? ' online' : ''); st.textContent = url ? '구글 시트 연동 중' : '로컬 임시 저장 모드';
+
+  const app = document.getElementById('app'); clear(app);
+  if (ui.error) app.append(h('div', { class: 'banner error', role: 'alert' }, h('span', null, ui.error), h('button', { class: 'btn', type: 'button', onclick: () => { ui.error = ''; render(); } }, '닫기')));
+
+  const titleIn = h('input', { type: 'text', id: 'title', maxLength: LIMITS.maxTitle, value: state.title, placeholder: M.placeholder, class: ui.titleInvalid ? 'invalid' : '', 'aria-invalid': String(ui.titleInvalid),
+    oninput: e => { state.title = clip(e.target.value, LIMITS.maxTitle); state.saved = state.order.length ? false : state.saved; persist(); if (ui.titleInvalid) { ui.titleInvalid = false; e.target.classList.remove('invalid'); const hn = document.getElementById('titleHint'); if (hn) hn.remove(); } } });
+  const dateIn = h('input', { type: 'date', id: 'date', value: state.date, onchange: e => {
+    if (validDate(e.target.value)) { state.date = e.target.value; state.saved = state.order.length ? false : state.saved; persist(); } else { e.target.value = state.date; } } });
+
+  app.append(h('section', { class: 'dash', 'aria-label': '현황' },
+    h('div', { class: 'card stat' }, h('div', { class: 'label' }, '완료 인원'), h('div', { class: 'big' }, String(done), h('small', null, ' / ' + total))),
+    h('div', { class: 'card stat' }, h('div', { class: 'label' }, '진행률'), h('div', { class: 'big' }, pct + '%'),
+      h('div', { class: 'bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(pct) }, h('div', { style: 'width:' + pct + '%' }))),
+    h('div', { class: 'card field' }, h('label', { for: 'title' }, '활동명'), titleIn,
+      ui.titleInvalid ? h('p', { class: 'hint error', id: 'titleHint', role: 'alert' }, ui.titleHint) : null),
+    h('div', { class: 'card field' }, h('label', { for: 'date' }, '날짜'), dateIn)));
+
+  app.append(h('div', { class: 'toolbar' },
+    h('button', { class: 'btn', type: 'button', disabled: !done, onclick: undoLast }, '마지막 취소'),
+    h('button', { class: 'btn', type: 'button', onclick: openRoster }, '명단 설정'),
+    h('button', { class: 'btn', type: 'button', disabled: !done, onclick: () => confirmModal('현재 활동 초기화', '현재 화면의 기록과 진행률만 초기화합니다. 명단과 저장된 기록은 유지됩니다.', '초기화', resetActivity, true) }, '현재 활동 초기화'),
+    h('button', { class: 'btn primary', type: 'button', disabled: !total, onclick: () => saveRecord() }, '기록 저장'),
+    h('button', { class: 'btn', type: 'button', onclick: openRecords }, '기록 조회'),
+    h('button', { class: 'btn', type: 'button', onclick: openSheetSettings }, '시트 설정'),
+    h('span', { class: 'spacer' }),
+    h('button', { class: 'btn outline-danger', type: 'button', onclick: openFullReset }, '전체 초기화')));
+
+  if (!total) {
+    app.append(h('div', { class: 'card empty' }, h('h2', null, '등록된 명단이 없습니다'), h('p', null, '명단 설정에서 학생 수를 정하거나 번호와 이름을 붙여넣어 주세요.'),
+      h('button', { class: 'btn primary', type: 'button', onclick: openRoster }, '명단 설정')));
+    return;
+  }
+
+  let guide;
+  if (state.mode === 'homework') guide = done === total ? M.done : '자신의 번호를 눌러 제출을 표시하세요. 남은 인원 ' + (total - done) + '명';
+  else {
+    const last = state.order.length ? state.students.find(s => s.no === state.order[done - 1]) : null;
+    guide = done === total ? M.done : (last ? '현재 발표: ' + last.no + '번 ' + last.name + ' · 다음 발표자를 선택하세요 (남은 ' + (total - done) + '명)' : '발표할 학생의 번호를 순서대로 누르세요. 남은 인원 ' + total + '명');
+  }
+  app.append(h('div', { class: 'guide', 'aria-live': 'polite' }, guide));
+
+  const grid = h('div', { class: 'grid', role: 'group', 'aria-label': '학생 목록' });
+  state.students.forEach(s => {
+    const r = rankOf(s.no);
+    grid.append(h('button', { type: 'button', class: 'cell' + (r ? ' done' : '') + (state.mode === 'presentation' && r && r === done && done < total ? ' current' : ''), 'aria-pressed': String(!!r), onclick: () => clickStudent(s.no) },
+      h('span', { class: 'no' }, s.no + '번'), h('span', { class: 'nm' }, s.name), h('span', { class: 'rk' }, r ? M.badge(r) : '')));
+  });
+  app.append(grid);
+}
+
+/* ====================== 완료 모달 ====================== */
+function showComplete() {
+  const M = MODES[state.mode];
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 64 64'); svg.setAttribute('aria-hidden', 'true');
+  const p = document.createElementNS(svg.namespaceURI, 'path');
+  p.setAttribute('d', 'M18 6h28v4h10v8c0 7-5 12-12 13-2 4-6 7-10 8v8h8v6H22v-6h8v-8c-4-1-8-4-10-8-7-1-12-6-12-13v-8h10V6zm-6 8v4c0 3 2 6 6 7V14h-6zm34 0v11c4-1 6-4 6-7v-4h-6z');
+  p.setAttribute('fill', '#EA580C'); svg.append(p);
+  openModal({ title: '전원 완료', body: [h('div', { class: 'trophy' }, svg, h('p', null, M.done))], actions: [
+    { label: '수정하기' },
+    { label: '구글 시트에 저장', cls: 'primary', keep: true, onClick: () => { closeModal(); saveRecord(); } },
+    { label: '새로 시작하기', onClick: () => { state.title = ''; state.date = today(); resetActivity(); } }] });
+}
+
+/* ====================== 명단 설정 ====================== */
+function parseRoster(text) {
+  const lines = String(text).split(/\r?\n/).map(l => l.trim()).filter(Boolean).slice(0, 500);
+  if (!lines.length) return [];
+  const re = /^(\d{1,3})\s*[\s,.:)\-]+\s*(.+)$/;
+  const m = lines.map(l => l.match(re));
+  let list;
+  if (m.every(Boolean)) {
+    list = m.map(x => ({ no: Number(x[1]), name: clip(x[2], LIMITS.maxName) }));
+    const nos = list.map(x => x.no);
+    if (new Set(nos).size !== nos.length || nos.some(n => n < 1)) list.forEach((x, i) => x.no = i + 1);
+  } else list = lines.map((l, i) => ({ no: i + 1, name: clip(l, LIMITS.maxName) }));
+  return list;
+}
+function openRoster() {
+  let parsed = null;
+  const count = h('input', { type: 'number', min: '1', max: String(LIMITS.maxStudents), step: '1', value: String(state.students.length || 25), id: 'rcount' });
+  const ta = h('textarea', { rows: 8, id: 'rtext', placeholder: '1 김민준\n2\t이서연\n3, 박도윤\n4. 최지우\n(이름만 줄바꿈으로 붙여넣어도 됩니다)', style: 'resize:vertical' });
+  const prev = h('div', { 'aria-live': 'polite' });
+  const err = h('p', { class: 'hint error', role: 'alert' });
+  const upd = () => {
+    clear(prev); err.textContent = '';
+    if (!ta.value.trim()) { parsed = null; prev.append(h('p', { class: 'hint' }, '붙여넣은 명단이 없으면 학생 수만 조절합니다. 기존 이름은 유지됩니다.')); return; }
+    parsed = parseRoster(ta.value);
+    if (!parsed.length) { err.textContent = '유효한 명단이 없습니다.'; return; }
+    const over = parsed.length > LIMITS.maxStudents;
+    if (over) { parsed = parsed.slice(0, LIMITS.maxStudents); err.textContent = '최대 ' + LIMITS.maxStudents + '명까지만 반영됩니다.'; }
+    count.value = String(parsed.length);
+    prev.append(h('p', { class: 'hint' }, '미리보기 (' + parsed.length + '명)'),
+      h('table', null, h('thead', null, h('tr', null, h('th', null, '번호'), h('th', null, '이름'))),
+        h('tbody', null, parsed.slice(0, 8).map(s => h('tr', null, h('td', null, s.no), h('td', null, s.name))), parsed.length > 8 ? h('tr', null, h('td', { colSpan: 2 }, '… 외 ' + (parsed.length - 8) + '명')) : null)));
+  };
+  ta.addEventListener('input', upd); upd();
+  const apply = () => {
+    let list;
+    if (ta.value.trim()) { upd(); if (!parsed || !parsed.length) { if (!err.textContent) err.textContent = '유효한 명단이 없습니다.'; return; } list = parsed; }
+    else {
+      const n = Number(count.value);
+      if (!Number.isInteger(n) || n < 1 || n > LIMITS.maxStudents) { err.textContent = '학생 수는 1~' + LIMITS.maxStudents + ' 사이의 정수로 입력하세요.'; return; }
+      list = Array.from({ length: n }, (_, i) => ({ no: i + 1, name: (state.students[i] && state.students[i].name) || '' }));
+    }
+    const proceed = () => { state.students = list; state.order = []; state.saved = true; closeModal(); afterChange(); };
+    if (state.order.length) confirmModal('명단 적용', '명단을 바꾸면 현재 기록이 초기화됩니다. 계속할까요?', '적용', proceed, true);
+    else proceed();
+  };
+  openModal({ title: '명단 설정', body: [
+    h('div', { class: 'field' }, h('label', { for: 'rcount' }, '학생 수 (1~50)'), count),
+    h('div', { class: 'field' }, h('label', { for: 'rtext' }, '번호와 이름 붙여넣기'), ta), prev, err],
+    actions: [{ label: '닫기' }, { label: '적용', cls: 'primary', keep: true, onClick: apply }] });
+}
+
+/* ====================== 전체 초기화 ====================== */
+function openFullReset() {
+  const pw = h('input', { type: 'password', id: 'pw', autocomplete: 'off', maxLength: 64 });
+  const err = h('p', { class: 'hint error', role: 'alert' });
+  const run = () => {
+    if (pw.value !== RESET_PASSWORD) { err.textContent = '비밀번호가 맞지 않습니다.'; pw.value = ''; pw.focus(); return; }
+    state.students = []; state.order = []; state.title = ''; state.date = today(); state.saved = true;
+    try { localStorage.removeItem(KEYS.records); } catch (e) { /* 무시 */ }
+    closeModal(); afterChange();
+  };
+  pw.addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
+  openModal({ title: '전체 초기화', body: [
+    h('p', { style: 'margin:0' }, '학생 명단, 로컬 임시 기록, 현재 활동이 모두 삭제됩니다. 구글 시트에 저장된 기록과 시트 설정은 유지됩니다.'),
+    h('div', { class: 'field' }, h('label', { for: 'pw' }, '비밀번호'), pw), err],
+    actions: [{ label: '취소' }, { label: '전체 초기화', cls: 'danger', keep: true, onClick: run }] });
+}
+
+/* ====================== 구글 시트 통신 ====================== */
+async function gasFetch(url, opts) {
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), LIMITS.timeoutMs);
+  try {
+    const res = await fetch(url, Object.assign({ signal: ctl.signal, redirect: 'follow' }, opts));
+    if (!res.ok) throw new Error('서버 응답 오류 (' + res.status + ')');
+    const txt = await res.text();
+    try { return JSON.parse(txt); } catch (e) { throw new Error('응답이 올바른 JSON이 아닙니다. 웹 앱 배포 권한이 "모든 사용자"인지 확인하세요.'); }
+  } catch (e) {
+    if (e.name === 'AbortError') throw new Error('응답 시간이 초과되었습니다.');
+    if (e instanceof TypeError) throw new Error('연결할 수 없습니다. URL과 네트워크, 배포 권한을 확인하세요.');
+    throw e;
+  } finally { clearTimeout(t); }
+}
+const withParam = (u, q) => u + (u.includes('?') ? '&' : '?') + q;
+
+function buildPayload() {
+  return { date: state.date, mode: state.mode, title: state.title, total: state.students.length, done: state.order.length,
+    students: state.students.map(s => ({ no: s.no, name: s.name, done: rankOf(s.no) > 0, rank: rankOf(s.no) })) };
+}
+function sanitizeItem(x, i) {
+  if (!x || typeof x !== 'object') return null;
+  const mode = MODES[x.mode] ? x.mode : (String(x.mode).includes('발표') ? 'presentation' : 'homework');
+  let sts = x.students;
+  if (typeof sts === 'string') { try { sts = JSON.parse(sts); } catch (e) { sts = []; } }
+  if (!Array.isArray(sts)) sts = [];
+  sts = sts.map(s => s && typeof s === 'object' ? { no: Number(s.no) || 0, name: clip(s.name, LIMITS.maxName), done: s.done === true || s.done === 'true', rank: Number(s.rank) || 0 } : null).filter(Boolean);
+  let date = String(x.date || '').slice(0, 10); if (!validDate(date)) date = '';
+  return { id: String(x.id || x.savedAt || i), date, mode, title: clip(x.title, LIMITS.maxTitle) || '(활동명 없음)',
+    total: Number(x.total) || sts.length, done: Number(x.done) || sts.filter(s => s.done).length, students: sts };
+}
+async function loadRecords() {
+  const url = gasUrl();
+  let raw;
+  if (url) { const data = await gasFetch(withParam(url, 'action=list')); raw = Array.isArray(data) ? data : (data && data.items); if (data && data.ok === false) throw new Error(clip(data.error, 100) || '시트에서 오류를 반환했습니다.'); }
+  else raw = loadJSON(KEYS.records, []);
+  if (!Array.isArray(raw)) raw = [];
+  return raw.map(sanitizeItem).filter(Boolean).sort((a, b) => (b.date + b.id).localeCompare(a.date + a.id));
+}
+async function saveRecord() {
+  if (!state.students.length) return;
+  if (!state.title.trim()) {
+    ui.titleInvalid = true; ui.titleHint = '활동명을 입력한 뒤 저장해 주세요.'; render();
+    const t = document.getElementById('title'); if (t) t.focus(); return;
+  }
+  if (!validDate(state.date)) { ui.error = '날짜 형식이 올바르지 않습니다. (YYYY-MM-DD)'; render(); return; }
+  const payload = buildPayload(); const url = gasUrl();
+  const box = openModal({ title: '기록 저장', body: [h('div', { class: 'loading', 'aria-live': 'polite' }, h('span', { class: 'spinner' }), h('span', null, '저장하는 중입니다.'))], actions: [] });
+  const body = box.querySelector('.body');
+  const fail = msg => { clear(body); body.append(h('div', { class: 'banner error', role: 'alert' }, msg));
+    const acts = box.querySelector('.acts'); clear(acts);
+    acts.append(h('button', { class: 'btn', type: 'button', onclick: closeModal }, '닫기'), h('button', { class: 'btn primary', type: 'button', onclick: () => { closeModal(); saveRecord(); } }, '다시 시도')); };
+  try {
+    if (url) {
+      const r = await gasFetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
+      if (!r || r.ok !== true) throw new Error(clip(r && r.error, 100) || '시트가 저장을 거부했습니다.');
+    } else {
+      const list = loadJSON(KEYS.records, []); const arr = Array.isArray(list) ? list : [];
+      arr.push(Object.assign({ id: String(Date.now()), savedAt: new Date().toISOString() }, payload));
+      if (!saveJSON(KEYS.records, arr)) throw new Error('브라우저 저장 공간에 쓸 수 없습니다.');
+    }
+  } catch (e) { fail(e.message || '저장하지 못했습니다.'); return; }
+  state.saved = true; persist(); closeModal(); render();
+  openModal({ title: '저장 완료', body: [h('p', { style: 'margin:0' }, url ? '구글 시트에 저장했습니다.' : '이 브라우저에 임시 저장했습니다. 시트 설정에서 URL을 등록하면 구글 시트에 저장할 수 있습니다.')], actions: [{ label: '확인', cls: 'primary' }] });
+}
+
+/* ====================== 기록 조회 ====================== */
+function openRecords() {
+  let items = [], selected = null, loading = true, err = '';
+  const f = { date: '', mode: '', q: '' };
+  const body = h('div', { style: 'display:flex;flex-direction:column;gap:12px' });
+  const draw = () => {
+    clear(body);
+    const dI = h('input', { type: 'date', value: f.date, 'aria-label': '날짜 필터', onchange: e => { f.date = validDate(e.target.value) ? e.target.value : ''; draw(); } });
+    const mS = h('select', { 'aria-label': '모드 필터', onchange: e => { f.mode = e.target.value; draw(); } },
+      h('option', { value: '' }, '전체 모드'), h('option', { value: 'homework' }, MODES.homework.label), h('option', { value: 'presentation' }, MODES.presentation.label));
+    mS.value = f.mode;
+    const qI = h('input', { type: 'search', value: f.q, placeholder: '활동명 검색', maxLength: LIMITS.maxTitle, 'aria-label': '활동명 검색' });
+    qI.addEventListener('change', () => { f.q = clip(qI.value, LIMITS.maxTitle); draw(); });
+    body.append(h('div', { class: 'filters field' }, dI, mS, qI));
+    if (loading) { body.append(h('div', { class: 'loading', 'aria-live': 'polite' }, h('span', { class: 'spinner' }), h('span', null, '기록을 불러오는 중입니다.'))); return; }
+    if (err) { body.append(h('div', { class: 'banner error', role: 'alert' }, h('span', null, err), h('button', { class: 'btn', type: 'button', onclick: load }, '다시 시도'))); return; }
+    const shown = items.filter(x => (!f.date || x.date === f.date) && (!f.mode || x.mode === f.mode) && (!f.q || x.title.toLowerCase().includes(f.q.toLowerCase())));
+    if (!shown.length) { body.append(h('div', { class: 'empty' }, h('h2', null, '저장된 기록이 없습니다'), h('p', null, items.length ? '조건에 맞는 기록이 없습니다.' : '기록 저장을 누르면 여기에 표시됩니다.'))); return; }
+    body.append(h('div', { class: 'list' }, shown.map(x => h('button', { type: 'button', 'aria-current': String(selected === x), onclick: () => { selected = x; draw(); } },
+      h('strong', null, x.title), h('span', null, x.date || '날짜 없음'), h('span', null, MODES[x.mode].label), h('span', null, x.done + ' / ' + x.total)))));
+    if (selected && shown.includes(selected)) {
+      const M = MODES[selected.mode];
+      body.append(h('h3', { style: 'margin:8px 0 0' }, selected.title + ' · ' + (selected.date || '')),
+        selected.students.length ? h('table', null, h('thead', null, h('tr', null, ['번호', '이름', '상태', '순서'].map(t => h('th', null, t)))),
+          h('tbody', null, selected.students.slice().sort((a, b) => a.no - b.no).map(s => h('tr', null, h('td', null, s.no), h('td', null, s.name),
+            h('td', null, h('span', { class: 'tag ' + (s.done ? 'yes' : 'no') }, s.done ? M.yes : M.no)), h('td', null, s.done && s.rank ? M.badge(s.rank) : '-')))))
+          : h('p', { class: 'hint' }, '학생별 데이터가 없습니다.'));
+    }
+  };
+  async function load() { loading = true; err = ''; draw(); try { items = await loadRecords(); selected = null; } catch (e) { err = e.message || '불러오지 못했습니다.'; } loading = false; draw(); }
+  openModal({ title: '기록 조회 · ' + (gasUrl() ? '구글 시트' : '로컬 임시 저장'), wide: true, body: [body], actions: [{ label: '닫기', cls: 'primary' }] });
+  load();
+}
+
+/* ====================== 시트 설정 ====================== */
+const GAS_SNIPPET = `// 구글 시트 > 확장 프로그램 > Apps Script 에 붙여넣고
+// 배포 > 새 배포 > 웹 앱 (실행: 나, 액세스: 모든 사용자) 로 배포하세요.
+const SHEET_NAME = '기록';
+function sheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(SHEET_NAME);
+  if (!sh) { sh = ss.insertSheet(SHEET_NAME); sh.appendRow(['id','저장시각','날짜','모드','활동명','전체','완료','학생(JSON)']); }
+  return sh;
+}
+function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function doPost(e) {
+  try {
+    const d = JSON.parse(e.postData.contents);
+    sheet_().appendRow([String(Date.now()), new Date(), d.date, d.mode, d.title, d.total, d.done, JSON.stringify(d.students || [])]);
+    return out_({ ok: true });
+  } catch (err) { return out_({ ok: false, error: String(err) }); }
+}
+function doGet(e) {
+  const action = e && e.parameter && e.parameter.action;
+  if (action === 'ping') return out_({ ok: true });
+  const rows = sheet_().getDataRange().getValues().slice(1);
+  const items = rows.map(function (r) {
+    return { id: String(r[0]), date: r[2] instanceof Date ? Utilities.formatDate(r[2], 'Asia/Seoul', 'yyyy-MM-dd') : String(r[2]),
+      mode: r[3], title: r[4], total: r[5], done: r[6], students: r[7] };
+  });
+  return out_({ ok: true, items: items });
+}`;
+function openSheetSettings() {
+  const inp = h('input', { type: 'url', id: 'gasurl', maxLength: 500, value: localStorage.getItem(KEYS.gas) || GAS_WEB_APP_URL, placeholder: 'https://script.google.com/macros/s/.../exec' });
+  const msg = h('div', { 'aria-live': 'polite' });
+  const show = (cls, text) => { clear(msg); if (text) msg.append(h('div', { class: 'banner ' + cls, role: cls === 'error' ? 'alert' : 'status', style: 'margin:0' }, text)); };
+  const check = () => { const v = inp.value.trim(); if (v && !validGasUrl(v)) { show('error', 'URL은 https://script.google.com/ 으로 시작해야 합니다.'); return null; } return v; };
+  const test = async () => {
+    const v = check(); if (v === null) return; if (!v) { show('error', 'URL을 입력해 주세요.'); return; }
+    clear(msg); msg.append(h('div', { class: 'loading' }, h('span', { class: 'spinner' }), h('span', null, '연결을 확인하는 중입니다.')));
+    try { const r = await gasFetch(withParam(v, 'action=ping')); if (!r || r.ok !== true) throw new Error('응답은 왔지만 예상한 형식이 아닙니다. 코드를 최신으로 다시 배포했는지 확인하세요.'); show('info', '연결에 성공했습니다.'); }
+    catch (e) { clear(msg); msg.append(h('div', { class: 'banner error', role: 'alert', style: 'margin:0' }, h('span', null, e.message), h('button', { class: 'btn', type: 'button', onclick: test }, '다시 시도'))); }
+  };
+  const save = () => { const v = check(); if (v === null) return; if (v) localStorage.setItem(KEYS.gas, v); else localStorage.removeItem(KEYS.gas); closeModal(); render(); };
+  const copyBtn = h('button', { class: 'btn', type: 'button', onclick: async () => {
+    try { await navigator.clipboard.writeText(GAS_SNIPPET); copyBtn.textContent = '복사했습니다'; }
+    catch (e) { const r = document.createRange(); r.selectNodeContents(pre); const s = getSelection(); s.removeAllRanges(); s.addRange(r); copyBtn.textContent = '직접 복사(Ctrl+C)하세요'; } } }, 'GAS 코드 복사');
+  const pre = h('pre', { class: 'code' }, GAS_SNIPPET);
+  openModal({ title: '시트 설정', wide: true, body: [
+    h('p', { class: 'hint', style: 'margin:0' }, 'URL을 비워 두면 이 브라우저에 임시 저장합니다. 브라우저 데이터를 지우면 임시 기록도 사라집니다.'),
+    h('div', { class: 'field' }, h('label', { for: 'gasurl' }, 'Apps Script 웹 앱 URL'), inp),
+    h('div', null, h('button', { class: 'btn', type: 'button', onclick: test }, '연결 테스트')), msg,
+    h('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap' }, h('strong', null, 'Apps Script 코드'), copyBtn), pre],
+    actions: [{ label: '닫기' }, { label: '저장', cls: 'primary', keep: true, onClick: save }] });
+}
+
+render();
+</script>
+</body>
+</html>
